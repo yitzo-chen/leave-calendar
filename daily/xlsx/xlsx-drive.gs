@@ -320,8 +320,7 @@ function xlsxRun_(date, caseId, caseInfo) {
     }
     throw new Error("沒有任何日期可寫入 xlsx");
   }
-  var active = date ? XlsxBuilder.sheetNameForDate(date) : null;
-  if (active && !byName[active]) active = null; // 該日分頁已被移除，改用預設的作用中分頁
+  var active = null; // 2026-11-18：不指定＝開檔一律停在最新日期的日報分頁（不隨本次修改的日期變動）
   var parts = XlsxBuilder.assembleWorkbook(template, sheets, active);
   var saved = xlsxSave_(xlsxZip_(parts, xlsxOutputName_(caseId, caseInfo)), caseId, caseInfo);
   return { ok: true, fileId: saved.getId(), url: saved.getUrl(), sheets: sheets.length, rebuilt: rebuilt, full: full, warnings: warnings };

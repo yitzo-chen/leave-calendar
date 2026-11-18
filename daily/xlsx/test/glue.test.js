@@ -4,7 +4,7 @@
 const fs = require("fs");
 const XLSX = require("xlsx");
 const { makeGlueEnv } = require("./fake-gas.js");
-const TEMPLATE_BYTES = fs.readFileSync("D:/洲際液化天然氣接收站AI/日報範本.xlsx");
+const TEMPLATE_BYTES = fs.readFileSync((process.env.XLSX_TEMPLATE || "D:/洲際液化天然氣接收站AI/日報範本.xlsx"));
 
 const R = [];
 function T(id, name, fn) {
@@ -70,6 +70,11 @@ const F = (env) => Object.values(env.state.files).find((f) => f.name === OUTPUT_
     const wb = sheetVals(F(env).bytes);
     return eq([r.sheets, r.rebuilt, F(env).id === fileId, env.state.patches, wb.SheetNames, wb.Sheets["115.9.18"].A10.v], [2, 2, true, 1, ["115.9.18", "115.9.20"], "舊工種"]);
   });
+  const wbXml5 = await (await require("jszip").loadAsync(F(env).bytes)).file("xl/workbook.xml").async("string");
+  T("G5b", "更新較早的 9/18 後，開檔分頁（activeTab）仍是最新日期的 115.9.20（不是剛修改的 9/18）", () => {
+    const names = [...wbXml5.matchAll(/<sheet name="([^"]+)"/g)].map((m) => m[1]);
+    return eq([names[Number(/activeTab="(\d+)"/.exec(wbXml5)[1])]], ["115.9.20"]);
+  });
   T("G6", "9/18 資料修改後再更新：9/20（較晚）的累計一併重算（3+2 → 10+10）", () => {
     env.state.sheetsData["日報記錄"][1] = ["2026-09-18", "公司工", 10, 10, "c", "t", CASE_ID];
     const r = env.call(call2("xlsxUpdateForDate", "2026-09-18"));
@@ -108,11 +113,11 @@ const F = (env) => Object.values(env.state.files).find((f) => f.name === OUTPUT_
     e2.state.files[e2.state.props["XLSX_FILE_ID_" + CASE_ID]] && (e2.ctx.UrlFetchApp.fetch = () => ({ getResponseCode: () => 500, getContentText: () => "boom" }));
     try { e2.call(call2("xlsxUpdateForDate", "2026-09-20")); return "應該要丟錯"; } catch (e) { return /HTTP 500/.test(String(e.message)) || String(e.message); }
   });
-  T("G14", "產出的 xlsx 可被 SheetJS 完整讀回（分頁數與合併數 225）", () => {
+  T("G14", "產出的 xlsx 可被 SheetJS 完整讀回（分頁數與合併數 222）", () => {
     const e2 = makeGlueEnv({ sheetsData: baseSheets(), driveFiles: { "日報範本.xlsx": TEMPLATE_BYTES } });
     e2.call(`xlsxRebuildAll('${CASE_ID}')`);
     const wb = sheetVals(Object.values(e2.state.files).find((f) => f.name === OUTPUT_NAME).bytes);
-    return eq([wb.SheetNames, wb.Sheets["115.9.18"]["!merges"].length], [["115.9.18", "115.9.20"], 225]);
+    return eq([wb.SheetNames, wb.Sheets["115.9.18"]["!merges"].length], [["115.9.18", "115.9.20"], 222]);
   });
   // ---------- 請款資料與備註累加（2026-10-07）----------
   const billingSheets = () => {

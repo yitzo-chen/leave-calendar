@@ -3,7 +3,7 @@
 const fs = require("fs");
 const XLSX = require("xlsx");
 const { makeGlueEnv } = require("./fake-gas.js");
-const TEMPLATE_BYTES = fs.readFileSync("D:/洲際液化天然氣接收站AI/日報範本.xlsx");
+const TEMPLATE_BYTES = fs.readFileSync((process.env.XLSX_TEMPLATE || "D:/洲際液化天然氣接收站AI/日報範本.xlsx"));
 
 const R = [];
 function T(id, name, fn) {

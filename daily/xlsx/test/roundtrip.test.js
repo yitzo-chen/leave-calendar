@@ -3,7 +3,7 @@ const fs = require("fs");
 const JSZip = require("jszip");
 const XLSX = require("xlsx");
 const XB = require("../xlsx-builder.js");
-const TEMPLATE = "D:/洲際液化天然氣接收站AI/日報範本.xlsx";
+const TEMPLATE = (process.env.XLSX_TEMPLATE || "D:/洲際液化天然氣接收站AI/日報範本.xlsx");
 
 const R = [];
 function T(id, name, fn) {
@@ -83,7 +83,8 @@ async function toBuf(parts) {
     const has = (n) => r.xml.includes(">" + n + "<");
     return eq([r.warnings.length, has("工種14"), has("工種0"), has("工種9"), has("工種10")], [1, true, true, true, false]);
   });
-  T("R06", "材料剛好 15 項：不警告", () => eq(XB.buildDaySheet(tsheet, mk("2026-09-20", { items: many("材料", 15, () => true) }), O).warnings, []));
+  T("R06", "材料剛好 12 項（2026-11-18 起容量 12）：不警告；機具剛好 13 項：不警告", () => eq([XB.buildDaySheet(tsheet, mk("2026-09-20", { items: many("材料", 12, () => true) }), O).warnings, XB.buildDaySheet(tsheet, mk("2026-09-20", { items: many("機具", 13, () => true) }), O).warnings], [[], []]));
+  T("R06b", "材料 13 項（全有數字）或機具 14 項會警告超過容量", () => eq([XB.buildDaySheet(tsheet, mk("2026-09-20", { items: many("材料", 13, () => true) }), O).warnings.length, XB.buildDaySheet(tsheet, mk("2026-09-20", { items: many("機具", 14, () => true) }), O).warnings.length], [1, 1]));
   T("R07", "工種 13 項且全部有數字：多出者不入，警告『有數字的項目…超過』", () => {
     const r = XB.buildDaySheet(tsheet, mk("2026-09-20", { items: many("工種", 13, () => true) }), O);
     return (r.warnings.length === 1 && /有數字的項目共 13 項/.test(r.warnings[0])) || r.warnings;
@@ -124,11 +125,25 @@ async function toBuf(parts) {
     const s = x.Sheets["115.9.19"];
     return eq([s.A8.v, s.D8.v, s.E8.v, s.F8.v, s.J5.v, s.N5.v, s.P5.v], ["公司工", 2, 2, 3, "日期：115", 9, 19]);
   });
-  T("R15", "SheetJS 合併數 225、不再有整塊備註框 A46:S52，含請款表 E46:G46 與日期 J5:L5", () => {
+  T("R15", "SheetJS 合併數 222、不再有整塊備註框 A46:S52，含請款表 E46:G46 與日期 J5:L5", () => {
     const m = x.Sheets["115.9.19"]["!merges"].map((r) => XLSX.utils.encode_range(r));
-    return eq([m.length, m.includes("A46:S52"), m.includes("E46:G46"), m.includes("J5:L5")], [225, false, true, true]);
+    return eq([m.length, m.includes("A46:S52"), m.includes("E46:G46"), m.includes("J5:L5")], [222, false, true, true]);
   });
   T("R16", "檔案大小合理（3 天 < 40KB）", () => buf.length < 40000 || buf.length);
+  const eq13 = XB.buildDaySheet(tsheet, mk("2026-09-22", { items: many("機具", 13, () => true).concat(many("材料", 12, () => true)) }), O);
+  const s13 = XLSX.read(await toBuf(XB.assembleWorkbook(base, [{ name: "115.9.22", xml: eq13.xml }]))).Sheets["115.9.22"];
+  T("R16b", "機具 13 列、材料 12 列的位置：機具第 13 項在 A32/D32、第 33 列為材料標題、材料第 1 項在 A34、第 12 項在 A45", () =>
+    eq([s13.A20.v, s13.A32.v, s13.A33.v, s13.D33.v, s13.F33.v, s13.A34.v, s13.A45.v, s13.A46.v, s13.D32.v, s13.E32 === undefined], ["機具0", "機具12", "材料", "當日使用", "累計", "材料0", "材料11", "區域", 1, true]));
+  // 工項分頁排序：緊接在同日期日報分頁之後；開啟時預設停在最新日期的日報分頁（不是工項分頁）
+  const itemsSheet = (date) => ({ name: XB.itemsSheetNameForDate(date), xml: d1.xml });
+  const mixed = XB.assembleWorkbook(base, [d3, itemsSheet("2026-11-07"), itemsSheet("2026-09-18"), d1, itemsSheet("2026-09-21"), d2]);
+  T("R16c", "分頁順序：115.9.18、工項.115.09.18、115.9.19、115.9.21、工項.115.09.21、工項.115.11.07", () =>
+    eq(XB.readSheets(mixed).map((s) => s.name), ["115.9.18", "工項.115.09.18", "115.9.19", "115.9.21", "工項.115.09.21", "工項.115.11.07"]));
+  T("R16d", "預設開啟分頁＝最新日期的日報分頁 115.9.21（即使後面還有較晚日期的工項分頁）", () => {
+    const names = XB.readSheets(mixed).map((s) => s.name), idx = Number(/activeTab="(\d+)"/.exec(mixed["xl/workbook.xml"])[1]);
+    const sel = Object.keys(mixed).filter((k) => /worksheets\/sheet\d+\.xml$/.test(k) && mixed[k].includes('tabSelected="1"'));
+    return eq([names[idx], sel.length], ["115.9.21", 1]);
+  });
 
   // ---------- 請款表（A46:S52）與備註累加（U 欄）----------
   const B = (date, zone, period, amount, progress, extra) => Object.assign({ date, zone, period, amount, progress, remark: "", invoice: "" }, extra || {});

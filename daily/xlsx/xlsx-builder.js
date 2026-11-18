@@ -10,9 +10,9 @@
  */
 var XlsxBuilder = (function () {
   // ---------- 常數（來自 cellmap.json，範本原狀） ----------
-  var CAP = { labor: 11, equipment: 10, material: 15, today: 13, tomorrow: 7, crew: 8 };
+  var CAP = { labor: 11, equipment: 13, material: 12, today: 13, tomorrow: 7, crew: 8 }; // 2026-11-18：機具 10→13 列、材料 15→12 列
   var ROWS = {
-    labor: 8, equipment: 20, material: 31, today: 8, tomorrow: 22,
+    labor: 8, equipment: 20, material: 34, today: 8, tomorrow: 22, // 材料標題列在第 33 列
     crewAm: 30, crewPm: 38, // 2026-11-10：本工上午/下午各 8 列（原 6 列），明日施工項目縮為 7 列
   };
   var TEXT_LINE_UNITS = 58; // H:S 合併寬約 64 個字寬單位，保守取 58（中文字算 2）
@@ -254,7 +254,7 @@ var XlsxBuilder = (function () {
     var shrink = { align: { shrinkToFit: "1", wrapText: null } };
 
     // 名稱格的統一字型 = 名稱格中最常用的字型
-    var nameRefs = refsOf("A", 8, 18).concat(refsOf("A", 20, 29), refsOf("A", 31, 45));
+    var nameRefs = refsOf("A", 8, 18).concat(refsOf("A", 20, 32), refsOf("A", 34, 45));
     var count = {}, best = null;
     nameRefs.forEach(function (ref) {
       var f = xfFontId(styles, Number(styleOfCell(sheet, ref)));
@@ -561,18 +561,33 @@ var XlsxBuilder = (function () {
   // ---------- 組成工作簿（所有零件皆為 XML 文字） ----------
   function partMap(parts) { return parts; }
 
+  /** 分頁排序鍵：日期＋序號（日報 0、同日工項 1），這樣「工項.xxx」會緊接在同日期的日報分頁後面；其他名稱照名稱排 */
+  function sheetSortKey(name) {
+    var d = dateForSheetName(name);
+    if (d) return d + "0";
+    var m = /^工項\.(\d+)\.(\d+)\.(\d+)$/.exec(name);
+    if (m) return dateForSheetName(m[1] + "." + m[2] + "." + m[3]) + "1";
+    return String(name);
+  }
+
   /**
    * @param base 範本套件（含 styles 等共用零件）的 {路徑: 文字}
-   * @param sheets [{name, xml}]，會依日期由舊到新排序
-   * @param activeName 要設為開啟時選取的分頁名（預設最新一天）
+   * @param sheets [{name, xml}]，會依日期由舊到新排序；「工項.xxx」分頁緊接在同日期的日報分頁之後
+   * @param activeName 要設為開啟時選取的分頁名（預設最新一天的日報分頁，不是工項分頁）
    * @return {路徑: 文字}
    */
   function assembleWorkbook(base, sheets, activeName) {
     var sorted = sheets.slice().sort(function (a, b) {
-      return (dateForSheetName(a.name) || a.name) < (dateForSheetName(b.name) || b.name) ? -1 : 1;
+      return sheetSortKey(a.name) < sheetSortKey(b.name) ? -1 : 1;
     });
     if (!sorted.length) throw new Error("至少需要一個分頁");
-    var active = activeName || sorted[sorted.length - 1].name;
+    var active = activeName;
+    if (!active) { // 預設開啟最新一天的日報分頁；只有工項分頁時才退而求其次用最後一張
+      for (var k = sorted.length - 1; k >= 0; k--) {
+        if (dateForSheetName(sorted[k].name)) { active = sorted[k].name; break; }
+      }
+      if (!active) active = sorted[sorted.length - 1].name;
+    }
     var out = {};
     var keep = ["_rels/.rels", "docProps/core.xml", "xl/styles.xml", "xl/sharedStrings.xml", "xl/theme/theme1.xml"];
     keep.forEach(function (p) { if (base[p] !== undefined) out[p] = base[p]; });

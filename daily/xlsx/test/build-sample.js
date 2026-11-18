@@ -5,7 +5,7 @@
 const fs = require("fs");
 const JSZip = require("jszip");
 const XB = require("../xlsx-builder.js");
-const TEMPLATE = "D:/洲際液化天然氣接收站AI/日報範本.xlsx";
+const TEMPLATE = (process.env.XLSX_TEMPLATE || "D:/洲際液化天然氣接收站AI/日報範本.xlsx");
 
 async function loadTemplate() {
   const zip = await JSZip.loadAsync(fs.readFileSync(TEMPLATE));
