@@ -207,6 +207,15 @@ var XlsxBuilder = (function () {
     var newXml = stylesXml.slice(0, p.cm.index) + '<cellXfs count="' + (p.xfs.length + 1) + '">' + p.cm[2] + neu + "</cellXfs>" + stylesXml.slice(p.cm.index + p.cm[0].length);
     return { xml: newXml, index: p.xfs.length };
   }
+  /** 複製一個字型並改字級，回傳 {xml, index} */
+  function cloneFont(stylesXml, baseId, size) {
+    var m = /<fonts([^>]*)>([\s\S]*?)<\/fonts>/.exec(stylesXml);
+    var fonts = m[2].match(/<font\/>|<font>[\s\S]*?<\/font>/g);
+    var neu = fonts[baseId].replace(/<sz val="[^"]*"\/>/, '<sz val="' + size + '"/>');
+    var attrs = m[1].replace(/count="\d+"/, 'count="' + (fonts.length + 1) + '"');
+    var block = "<fonts" + attrs + ">" + m[2] + neu + "</fonts>";
+    return { xml: stylesXml.slice(0, m.index) + block + stylesXml.slice(m.index + m[0].length), index: fonts.length };
+  }
   /** 只改儲存格的樣式編號（不動內容） */
   function restyleCell(xml, ref, styleIndex) {
     var m = cellRegex(ref).exec(xml);
@@ -266,8 +275,20 @@ var XlsxBuilder = (function () {
     });
 
     var shrinkRefs = refsOf("M", 30, 45).concat(refsOf("P", 30, 45), ["J30", "J34", "J38", "J42", "O53"],
-      refsOf("A", 47, 51), refsOf("C", 47, 51), refsOf("P", 47, 51), refsOf("R", 47, 51)); // 後四組＝請款表的區域/期別/備註(P:Q)/發票(R:S)
+      refsOf("C", 47, 51), refsOf("R", 47, 51)); // 後兩組＝請款表的期別/發票(R:S)
     shrinkRefs.forEach(function (ref) { apply(ref, "shrink", shrink); });
+
+    // 請款表的區域(A:B)、備註(P:Q)：小字分兩行。「縮小字型以符合」在部分開檔軟體無效，文字會被切掉
+    var smallFont = {};
+    refsOf("A", 47, 51).concat(refsOf("P", 47, 51)).forEach(function (ref) {
+      var f = xfFontId(styles, Number(styleOfCell(sheet, ref)));
+      if (!(f in smallFont)) {
+        var r = cloneFont(styles, f, 7);
+        styles = r.xml;
+        smallFont[f] = r.index;
+      }
+      apply(ref, "billingSmall" + smallFont[f], { fontId: smallFont[f], align: { shrinkToFit: null, wrapText: "1", horizontal: "center", vertical: "center" } });
+    });
 
     apply("J5", "date", { align: { horizontal: "right", shrinkToFit: "1", wrapText: null } });
 

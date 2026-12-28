@@ -239,11 +239,11 @@ function xlsxBillingDate_(v) {
   if (v instanceof Date) return normalizeDate(v);
   return parseAdminDate(v);
 }
-/** 發票：試算表若設成日期格式會讀到 Date，轉成「月/日」文字（與範本發票欄 m/d 格式一致）；其餘當文字 */
+/** 發票：試算表若設成日期格式會讀到 Date，轉成民國「年/月/日」文字（例 116/1/1）；其餘當文字 */
 function xlsxBillingInvoice_(v) {
   if (v instanceof Date) {
     var p = normalizeDate(v).split("-");
-    return Number(p[1]) + "/" + Number(p[2]);
+    return (Number(p[0]) - 1911) + "/" + Number(p[1]) + "/" + Number(p[2]);
   }
   return unsanitizeCell(v);
 }
