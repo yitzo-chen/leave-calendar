@@ -219,21 +219,26 @@
   "signature": {
     "chairman": {
       "cell": "A53",
-      "mergedTo": "C54",
+      "mergedTo": "B54",
+      "keep": true
+    },
+    "generalManager": {
+      "cell": "F53",
+      "mergedTo": "G54",
       "keep": true
     },
     "manager": {
-      "cell": "G53",
-      "mergedTo": "I54",
+      "cell": "K53",
+      "mergedTo": "L54",
       "keep": true
     },
     "reporterLabel": {
-      "cell": "M53",
-      "mergedTo": "N54",
+      "cell": "P53",
+      "mergedTo": "Q54",
       "keep": true
     },
     "reporterName": {
-      "cell": "O53",
+      "cell": "R53",
       "mergedTo": "S54",
       "type": "string",
       "note": "填表人姓名；H2 檔對應 O52"

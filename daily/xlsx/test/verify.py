@@ -53,10 +53,10 @@ def rng(a, b, cols):
 
 
 NAME_CELLS = rng(8, 18, 'A') | rng(20, 29, 'A') | rng(31, 45, 'A')
-SHRINK_CELLS = rng(34, 45, 'MP') | {'J34', 'J37', 'J40', 'J43', 'O53'}
+SHRINK_CELLS = rng(34, 45, 'MP') | {'J34', 'J37', 'J40', 'J43', 'R53'}
 STYLE_CHANGED = NAME_CELLS | SHRINK_CELLS | {'A46', 'J5'}      # 預期樣式編號會變（衍生新樣式）
 WRITTEN = (rng(8, 18, 'ADEF') | rng(20, 29, 'ADEF') | rng(31, 45, 'ADF') | rng(8, 20, 'H') | rng(22, 32, 'H')
-           | rng(34, 45, 'MOP') | {'P33', 'A1', 'A3', 'A4', 'A5', 'A6', 'J5', 'N5', 'P5', 'J6', 'J34', 'J37', 'J40', 'J43', 'L34', 'L40', 'A46', 'O53'})
+           | rng(34, 45, 'MOP') | {'P33', 'A1', 'A3', 'A4', 'A5', 'A6', 'J5', 'N5', 'P5', 'J6', 'J34', 'J37', 'J40', 'J43', 'L34', 'L40', 'A46', 'R53'})
 
 CELL = re.compile(r'<c r="([A-Z]+\d+)"((?:\s+[A-Za-z:]+="[^"]*")*)\s*(?:/>|>[\s\S]*?</c>)')
 
@@ -134,7 +134,7 @@ expected_ms = {m for m in tms if not in_note(m)} | {'A46:S52', 'J5:L5'} | {f'P{r
 check(ms == expected_ms, f'合併數 {len(ms)}（預期 = 範本非備註區合併 + A46:S52 + J5:L5 + 13 個 P:S = {len(expected_ms)}）差異 {sorted(ms ^ expected_ms)[:6]}')
 check('A46:S52' in ms and 'A46:B46' not in ms and 'Q51:R51' not in ms, '備註區併成 A46:S52，原小合併已移除')
 check(all(f'P{r}:S{r}' in ms for r in range(33, 46)), '加班原因欄 P:S 逐列合併（33–45）')
-check({'H34:H39', 'L34:L39', 'J34:K36', 'O53:S54'} <= ms, '其他範本合併保留')
+check({'H34:H39', 'L34:L39', 'J34:K36', 'R53:S54'} <= ms, '其他範本合併保留')
 
 # 5. 逐日累計：每個分頁的累計 = 「當天＋之前」，不是同一個最終值
 exp = json.load(open(path + '.expected.json', encoding='utf-8')) if os.path.exists(path + '.expected.json') else {}
@@ -166,7 +166,7 @@ exp_cells = {
     'J34': '王大明', 'J37': '李小華', 'J40': '王大明', 'J43': '李小華', 'L34': '本工', 'L40': '本工',
     'M34': '陳一', 'M35': '林二', 'M36': None, 'O35': None,
     'M40': '陳一', 'M41': '林二', 'O41': 3, 'P41': '配合泵送車進場時間安排夜間趕工',
-    'P33': '加班原因', 'O33': '加班', 'M33': '人員', 'A46': '備註：第一行備註\n第二行備註', 'O53': '陳易佐', 'M53': '填表人',
+    'P33': '加班原因', 'O33': '加班', 'M33': '人員', 'A46': '備註：第一行備註\n第二行備註', 'R53': '陳易佐', 'P53': '填表人', 'F53': '總經理',
 }
 bad = {k: (val(k), v) for k, v in exp_cells.items() if val(k) != v}
 check(not bad, f'[{names[-1]}] 欄位內容 {len(exp_cells)} 項抽查（含超長材料名稱完整保留）{bad}')

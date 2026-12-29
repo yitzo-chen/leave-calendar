@@ -274,7 +274,7 @@ var XlsxBuilder = (function () {
       apply(ref, "name" + best, { fontId: best, align: shrink.align });
     });
 
-    var shrinkRefs = refsOf("M", 30, 45).concat(refsOf("P", 30, 45), ["J30", "J34", "J38", "J42", "O53"],
+    var shrinkRefs = refsOf("M", 30, 45).concat(refsOf("P", 30, 45), ["J30", "J34", "J38", "J42", "R53"],
       refsOf("C", 47, 51), refsOf("R", 47, 51)); // 後兩組＝請款表的期別/發票(R:S)
     shrinkRefs.forEach(function (ref) { apply(ref, "shrink", shrink); });
 
@@ -565,7 +565,7 @@ var XlsxBuilder = (function () {
       xml = xml.replace(/<dimension ref="A1:([A-Z]+)\d+"\/>/, '<dimension ref="A1:$1' + (remLines.length + 7) + '"/>');
     }
 
-    xml = setCell(xml, "O53", h.reporter || "");
+    xml = setCell(xml, "R53", h.reporter || "");
 
     // 合併儲存格：日期 J5:L5、加班原因欄 P:S 逐列合併（請款表區的合併已在範本內）
     xml = replaceMerges(xml, function (refs) {

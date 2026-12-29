@@ -111,7 +111,7 @@ async function toBuf(parts) {
   const wbN = XB.assembleWorkbook(base, [{ name: "115.9.20", xml: nastySheet }]);
   const wsN = XLSX.read(await toBuf(wbN)).Sheets["115.9.20"];
   T("R10", "特殊字元原樣寫入且不破壞結構（SheetJS 讀回）", () => eq(
-    [wsN.A3.v, wsN.A4.v, wsN.J30.v, wsN.J34.v, wsN.M30.v, wsN.P30.v, wsN.O53.v, wsN.A8.v],
+    [wsN.A3.v, wsN.A4.v, wsN.J30.v, wsN.J34.v, wsN.M30.v, wsN.P30.v, wsN.R53.v, wsN.A8.v],
     ["業主：" + nasty[0], "工程名稱：" + nasty[1], "=1+1", "  前後空白  ", nasty[4], "ctrl", nasty[7], nasty[0]]));
   T("R11", "注入字串沒有製造出額外儲存格（Z1 不存在）", () => wsN.Z1 === undefined || "Z1 被注入");
   T("R12", "備註多行：改放 U 欄（列印範圍外），每行一列、前綴民國日期；A46 是請款表標題「區域」", () => eq(
@@ -125,9 +125,9 @@ async function toBuf(parts) {
     const s = x.Sheets["115.9.19"];
     return eq([s.A8.v, s.D8.v, s.E8.v, s.F8.v, s.J5.v, s.N5.v, s.P5.v], ["公司工", 2, 2, 3, "日期：115", 9, 19]);
   });
-  T("R15", "SheetJS 合併數 222、不再有整塊備註框 A46:S52，含請款表 E46:G46 與日期 J5:L5", () => {
+  T("R15", "SheetJS 合併數 224、不再有整塊備註框 A46:S52，含請款表 E46:G46 與日期 J5:L5", () => {
     const m = x.Sheets["115.9.19"]["!merges"].map((r) => XLSX.utils.encode_range(r));
-    return eq([m.length, m.includes("A46:S52"), m.includes("E46:G46"), m.includes("J5:L5")], [222, false, true, true]);
+    return eq([m.length, m.includes("A46:S52"), m.includes("E46:G46"), m.includes("J5:L5")], [224, false, true, true]);
   });
   T("R16", "檔案大小合理（3 天 < 40KB）", () => buf.length < 40000 || buf.length);
   const eq13 = XB.buildDaySheet(tsheet, mk("2026-09-22", { items: many("機具", 13, () => true).concat(many("材料", 12, () => true)) }), O);
